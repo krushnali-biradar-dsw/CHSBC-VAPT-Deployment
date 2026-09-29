@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core-engine-deployment
+  #namespace: core-engine
+  labels:
+    app: core-engine
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: core-engine
+  template:
+    metadata:
+      name: core-engine
+      labels:
+        app: core-engine
+    spec:
+      imagePullSecrets:
+      - name: acr-secret
+      containers:
+      - name: core-engine-container
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        env:
+        {{- range .Values.vars }}
+        - name: {{ .name }}
+          value: "{{ .value }}"
+        {{- end }}
+        {{- if .Values.resources }}       
+        resources:
+{{ toYaml .Values.resources | indent 12 }}
+        {{- end }}
+        securityContext:
+          runAsGroup: 0
+          runAsUser: 0
+        volumeMounts:
+          - mountPath: /unifyai_core_engine/feature_store_conf
+            name: core
+            subPath : {{ .Values.feature_repo }}
+            readOnly: true 
+          - mountPath: /unifyai_core_engine/batch_inference
+            name: core
+            subPath : {{ .Values.batch_infer }}
+      volumes:
+        - name: core
+          persistentVolumeClaim:
+            claimName: ope-pvc
+      serviceAccountName: unifyai-service-account
+      nodeSelector:
+        {{ .Values.node_selector.key }}: {{ .Values.node_selector.value }}

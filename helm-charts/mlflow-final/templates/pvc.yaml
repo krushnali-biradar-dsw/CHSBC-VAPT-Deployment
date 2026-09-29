@@ -1,0 +1,13 @@
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: mlflow
+  labels:
+    app: mlflow
+spec:
+  storageClassName: {{ .Values.sc_name }}
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 700Mi

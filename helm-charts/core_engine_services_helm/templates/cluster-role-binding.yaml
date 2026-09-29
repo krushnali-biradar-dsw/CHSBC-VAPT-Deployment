@@ -1,0 +1,13 @@
+# apiVersion: rbac.authorization.k8s.io/v1
+# kind: ClusterRoleBinding
+# metadata:
+#   name: core-engine-role-binding
+# subjects:
+# - kind: ServiceAccount
+#   name: unifyai-service-account
+#  # name of your service account
+#   namespace: unifyai # this is the namespace your service account is in
+# roleRef: # referring to your ClusterRole
+#   kind: ClusterRole
+#   name: core-engine-cluster-role
+#   apiGroup: rbac.authorization.k8s.io

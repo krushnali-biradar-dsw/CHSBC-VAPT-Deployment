@@ -1,0 +1,55 @@
+# Deploys a new MinIO Pod into the metadata.namespace Kubernetes namespace
+#
+# The `spec.containers[0].args` contains the command run on the pod
+# The `/data` directory corresponds to the `spec.containers[0].volumeMounts[0].mountPath`
+# That mount path corresponds to a Kubernetes HostPath which binds `/data` to a local drive or volume on the worker node where the pod runs
+#
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minio-deployment
+  labels:
+    app: minio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: minio
+  template:
+    metadata:
+      labels:
+        app: minio
+    spec:
+      imagePullSecrets:
+        - name: acr-secret
+      containers:
+        - name: minio
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command:
+          - /bin/bash
+          - -c
+          env:
+          {{- range .Values.vars }}
+          - name: {{ .name }}
+            value: "{{ .value }}"
+          {{- end }}
+          args: 
+          - minio server /data --console-address :9090
+          {{- if .Values.resources }}
+          resources:
+{{ toYaml .Values.resources | indent 12 }}
+        {{- end }}
+          volumeMounts:
+            - name: miniovolume
+              mountPath: /data
+      volumes:
+      - name: miniovolume
+        persistentVolumeClaim:
+          claimName: minio-pvc
+      nodeSelector:
+        {{ .Values.node_selector.key }}: {{ .Values.node_selector.value }}
+      #volumes:
+      #- name: miniovolume
+       # hostPath: # MinIO generally recommends using locally-attached volumes
+        #  path: {{ .Values.minio_tenant }} # Specify a path to a local drive or volume on the Kubernetes worker node
+         # type: DirectoryOrCreate # The path to the last directory must exist

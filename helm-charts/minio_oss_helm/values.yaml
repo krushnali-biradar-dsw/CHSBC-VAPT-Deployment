@@ -1,0 +1,40 @@
+replicaCount: 1
+
+image:
+  repository: 993314097879.dkr.ecr.ap-south-1.amazonaws.com/chsbc/minio #update the docker image name
+  pullPolicy: IfNotPresent
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: "RELEASE.2025-09-07T16-13-09Z"
+
+vars:
+  - name: "MINIO_ROOT_USER"
+    value: "minio-user"
+  - name: "MINIO_ROOT_PASSWORD"
+    value: "minio-key"
+  - name: "MINIO_BROWSER_REDIRECT_URL"
+    value: "https://alb-istio-1003344881.us-east-2.elb.amazonaws.com/oss/"
+
+service:
+  type: NodePort
+  port: 8080
+
+#hostname : unifyai-v2-main
+#minio_tenant : /unifyai-shared-volume/shared_volume/minio-tenant
+
+sc_name: efs-sc #rook-cephfs
+
+node_selector:
+  key: "app"
+  value: "unifyai"
+  
+resources:
+  # We usually recommend not to specify default resources and to leave this as a conscious
+  # choice for the user. This also increases chances charts run on environments with little
+  # resources, such as Minikube. If you do want to specify resources, uncomment the following
+  # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
+   limits:
+     cpu: 50m
+     memory: 1Gi
+   requests:
+     cpu: 50m
+     memory: 1Gi

@@ -1,0 +1,49 @@
+replicaCount: 1
+
+image:
+  repository: 993314097879.dkr.ecr.ap-south-1.amazonaws.com/chsbc/mlflow
+  pullPolicy: IfNotPresent
+  tag: "v6"
+
+vars:
+  - name: "BACKEND_STORE_URI"
+    value: "postgresql+psycopg://postgres:dsw123@metadata.unifyai.svc.cluster.local:5432/mlflow"
+  - name: "DEFAULT_ARTIFACT_ROOT"
+    value: "s3://mlflow"
+  - name: "MLFLOW_HOST"
+    value: "0.0.0.0"
+  - name: "MLFLOW_PORT"
+    value: "5000"
+  - name: "ARTIFACTS_DESTINATION"
+    value: "s3://mlflow"
+  - name: MLFLOW_S3_ENDPOINT_URL
+    value: http://minio.unifyai.svc.cluster.local:80
+  - name: MLFLOW_TRACKING_USERNAME
+    value: admin
+  - name: MLFLOW_TRACKING_PASSWORD
+    value: "dsw123" 
+  - name: "AWS_ACCESS_KEY_ID"
+    value: "minio-user"
+  - name: "AWS_SECRET_ACCESS_KEY"
+    value: "minio-key" 
+  - name: "MLFLOW_SERVER_ALLOWED_HOSTS"
+    value: "*"
+  - name: "MLFLOW_SERVER_CORS_ALLOWED_ORIGINS"
+    value: "*"
+  - name: "MLFLOW_SERVER_DISABLE_SECURITY_MIDDLEWARE"
+    value: "true" 
+
+node_selector:
+  key: "app"
+  value: "unifyai"
+  
+sc_name: efs-sc
+nginx: shared_volume/mlflow_nginx/nginx.conf
+
+resources:
+   limits:
+     cpu: 500m
+     memory: 2.5Gi
+   requests:
+     cpu: 100m
+     memory: 256Mi

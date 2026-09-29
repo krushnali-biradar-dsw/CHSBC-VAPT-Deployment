@@ -1,0 +1,24 @@
+project: sample_project
+provider: local
+
+# Modern entity key serialization (Standard in Feast 0.49)
+entity_key_serialization_version: 2
+
+# SQL Registry for multi-pod Kubernetes / EKS deployment
+registry:
+  registry_type: sql
+  path: postgresql+psycopg://postgres:dsw123@metadata.unifyai.svc.cluster.local:5432/feast_registry
+  cache_ttl_seconds: 60
+
+# Offline Store (PostgreSQL)
+offline_store:
+  type: postgres
+  host: test-unifyai-chsbc.cu9apd7qgwcv.us-east-2.rds.amazonaws.com
+  port: 5432
+  database: etl_source
+  db_schema: public
+  user: postgres
+  password: DSWjrspy123
+
+# No online store used
+online_store: null

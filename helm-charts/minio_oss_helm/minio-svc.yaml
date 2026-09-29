@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio-nodeport
+  namespace: minio-dev 
+spec:
+  ports:
+  - name: http
+    port: 9090
+    targetPort: 9090
+    nodePort: 32090
+  - name: minio
+    port: 9000
+    targetPort: 9000
+    nodePort: 32091
+  selector:
+    app: minio
+  type: NodePort

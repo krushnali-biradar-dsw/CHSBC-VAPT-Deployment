@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow
+  labels:
+    app: mlflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlflow
+  template:
+    metadata:
+      name: mlflow
+      labels:
+        app: mlflow
+    spec:
+      imagePullSecrets:
+        - name: acr-secret
+      containers:
+      - name: mlflow
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        env:
+        {{- range .Values.vars }}
+        - name: {{ .name }}
+          value: "{{ .value }}"
+        {{- end }}
+        {{- if .Values.resources }} 
+        resources:
+{{ toYaml .Values.resources | indent 12 }}
+        {{- end }}
+        volumeMounts:
+        - mountPath: /etc/nginx/nginx.conf
+          name: nginx
+          subPath: {{ .Values.nginx }}
+        securityContext:
+          runAsGroup: 0
+          runAsUser: 0
+        ports:
+        - containerPort: 5000
+          name: mlflow
+        - name: http
+          containerPort: 80
+          protocol: TCP
+        - containerPort: 443
+          name: https
+          protocol: TCP
+     # - name: busybox-sidecar
+     #   image: busybox:latest
+      volumes:
+      - name: nginx
+        persistentVolumeClaim:
+          claimName: ope-pvc
+      nodeSelector:
+        {{ .Values.node_selector.key }}: {{ .Values.node_selector.value }}
