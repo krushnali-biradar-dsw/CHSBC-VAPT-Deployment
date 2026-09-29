@@ -24,7 +24,7 @@ echo "----------------------------------------------------"
 # ==========================================
 # 1. Back up Deployments
 # ==========================================
-DEPLOYMENTS=("core-engine-deployment" "feast-ui" "minio-deployment" "mlflow" "seldon-controller-manager" "hub" "proxy" "user-scheduler")
+DEPLOYMENTS=("core-engine-deployment" "ec-api" "pive-api" "feast-ui" "minio-deployment" "mlflow" "seldon-controller-manager" "hub" "proxy" "user-scheduler")
 
 echo ">>> Backing up Deployments..."
 for DEPLOY in "${DEPLOYMENTS[@]}"; do
