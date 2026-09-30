@@ -12,7 +12,7 @@ vars:
   - name: "MINIO_ROOT_PASSWORD"
     value: "minio-key"
   - name: "MINIO_BROWSER_REDIRECT_URL"
-    value: "https://alb-istio-1003344881.us-east-2.elb.amazonaws.com/oss/"
+    value: "https://unifyai-canarahsbclife.com/oss/"
 
 service:
   type: NodePort

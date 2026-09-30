@@ -64,7 +64,7 @@ vars:
   - name: MINIO_SECRET_KEY
     value: minio-key
   - name: VIZ_IP_PORT
-    value: http://unifyai-paas-dev.datasciencewizards.ai/metrics/
+    value: https://unifyai.canarahsbclife.com/metrics/
 
 securityContext: {}
   # capabilities:
