@@ -1,0 +1,99 @@
+Method 1: Feature View API Endpoints Validation (Pre vs Post Migration)
+Confirm that the newly deployed Feast 0.49 runtime correctly loads, serves, and serializes all feature view definitions that existed prior to migration.
+
+Verify Liveness:
+
+
+
+curl -X GET http://feast-ui-service.unifyai.svc.cluster.local:5000/fs-test
+# Expected Output: Feast UI Working!
+\ Note: The queries, commands, and credentials provided are with respect to the UAT environment and could slightly differ in client environments that we are not privy to.*
+
+Query the Feature Views List Endpoint (/get_feature_views):
+
+
+
+curl -s -X GET http://feast-ui-service.unifyai.svc.cluster.local:5000/get_feature_views > /tmp/post_migration_fv.json
+cat /tmp/post_migration_fv.json
+Verification Check: Compare the output against the pre-migration baseline /tmp/pre_migration_fv.json:
+
+
+
+diff -u /tmp/pre_migration_fv.json /tmp/post_migration_fv.json
+All feature view names must match the pre-migration list.
+\ Note: The queries, commands, and credentials provided are with respect to the UAT environment and could slightly differ in client environments that we are not privy to.*
+
+Query the Feature Views Extended Details Endpoint (/get_feature_views_info):
+
+
+
+curl -s -X GET http://feast-ui-service.unifyai.svc.cluster.local:5000/get_feature_views_info > /tmp/post_migration_fv_info.json
+cat /tmp/post_migration_fv_info.json
+Verification Check: Confirm that all entity associations, schema fields, TTL, and offline data sources match the pre-migration state without errors.
+\ Note: The queries, commands, and credentials provided are with respect to the UAT environment and could slightly differ in client environments that we are not privy to.*
+
+Verify Definitions Read Endpoint (/read):
+
+
+
+curl -s -X GET http://feast-ui-service.unifyai.svc.cluster.local:5000/read | jq .
+Ensure all four definition files (entities.py, file_sources.py, feature_views.py, feature_services.py) are returned and contain valid Feast 0.49 code.
+\ Note: The queries, commands, and credentials provided are with respect to the UAT environment and could slightly differ in client environments that we are not privy to.*
+
+Method 2: Metadata Registry Entry Comparison (feature_repo vs feast_registry)
+Compare the total number of entries recorded in the legacy metadata registry (feature_repo) with the new Feast 0.49 metadata registry (feast_registry) inside PostgreSQL to confirm zero metadata loss.
+
+Exec into the PostgreSQL metadata pod:
+
+
+
+kubectl exec -it -n unifyai postgres-0 -- psql -U postgres
+Inspect and count records in the legacy registry (feature_repo):
+
+
+
+\c feature_repo
+-- View table schema:
+\dt
+-- Count registered entities, feature views, and feature services:
+SELECT 'entities' AS registry_object, count(*) AS total_count FROM entities
+UNION ALL
+SELECT 'feature_views', count(*) FROM feature_views
+UNION ALL
+SELECT 'feature_services', count(*) FROM feature_services;
+Inspect and count records in the new registry (feast_registry):
+
+
+
+\c feast_registry
+-- View table schema:
+\dt
+-- Count registered entities, feature views, and feature services:
+SELECT 'entities' AS registry_object, count(*) AS total_count FROM entities
+UNION ALL
+SELECT 'feature_views', count(*) FROM feature_views
+UNION ALL
+SELECT 'feature_services', count(*) FROM feature_services;
+\q
+\ Note: The queries, commands, and credentials provided are with respect to the UAT environment and could slightly differ in client environments that we are not privy to.*
+
+Automated Side-by-Side Comparison (Single CLI Command):
+From your bastion/operator terminal, run:
+
+
+
+kubectl exec -it -n unifyai postgres-0 -- psql -U postgres -d postgres -c "
+  SELECT 
+    'feature_repo (OLD)' AS registry_db,
+    (SELECT count(*) FROM feature_repo.public.entities) AS entities,
+    (SELECT count(*) FROM feature_repo.public.feature_views) AS feature_views,
+    (SELECT count(*) FROM feature_repo.public.feature_services) AS feature_services
+  UNION ALL
+  SELECT 
+    'feast_registry (NEW)' AS registry_db,
+    (SELECT count(*) FROM feast_registry.public.entities),
+    (SELECT count(*) FROM feast_registry.public.feature_views),
+    (SELECT count(*) FROM feast_registry.public.feature_services);
+"
+Success Criterion: The counts in feast_registry (NEW) must match the counts in feature_repo (OLD) (e.g. 1 entity, 1 feature view, 1 feature service).
+\ Note: The queries, commands, and credentials provided are with respect to the UAT environment and could slightly differ in client environments that we are not privy to.*
