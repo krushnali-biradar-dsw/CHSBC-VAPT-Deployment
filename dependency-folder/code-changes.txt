@@ -1,0 +1,315 @@
+Step 3: Perform Code Changes 
+Part A: PIVC WRAPPER — CVE / Version-Bump Fix Changes(Perform inside test-code-directory)
+Changes required in the PIVC client-side codebase for compatibility with:
+
+psycopg3 (psycopg2 → psycopg migration)
+
+feast 0.49 (new SQL registry DB name)
+
+Security fix (eval → res.json())
+
+1. app_pivc.py
+
+
+# FROM
+out1 = eval(res.text)
+# TO
+out1 = res.json()
+2. metadata.py
+
+
+# FROM
+import psycopg2
+from psycopg2.extras import RealDictCursor
+# TO
+import psycopg
+from psycopg.rows import dict_row
+
+
+# FROM
+self.connection = psycopg2.connect(
+    host=self.hostname,
+    port=self.port_id,
+    password=self.pwd,
+    user=self.username,
+    database=self.database,
+    cursor_factory=RealDictCursor
+)
+# TO
+self.connection = psycopg.connect(
+    host=self.hostname,
+    port=self.port_id,
+    password=self.pwd,
+    user=self.username,
+    dbname=self.database,
+    row_factory=dict_row
+)
+3. test_infer2_pivc.py
+Change 1 — Import
+
+
+
+# FROM
+from feast.repo_config import RegistryConfig
+# TO
+from feast.infra.registry.sql import SqlRegistryConfig
+Change 2 — Registry path prefix in get_fs_object()
+
+
+
+# FROM
+reg_path = "postgresql://" + ...
+# TO
+reg_path = "postgresql+psycopg://" + ...
+Change 3 — Registry config in get_fs_object()
+
+
+
+# FROM
+reg_conf = RegistryConfig(path=reg_path, registry_type='sql')
+# TO
+reg_conf = SqlRegistryConfig(path=reg_path)
+Change 4 — pandas 2.x fix in get_data_with_id()
+
+
+
+# FROM
+entity_df = df.append(
+    {
+        entity_name: entity_id,
+        "event_timestamp": event_timestamp
+    },
+    ignore_index=True
+)
+# TO
+entity_df = pd.concat(
+    [df, pd.DataFrame([{
+        entity_name: entity_id,
+        "event_timestamp": event_timestamp
+    }])],
+    ignore_index=True
+)
+test_infer2_pivc.py:
+
+python
+
+
+
+# FROM
+'database': 'feature_repo'
+# TO
+'database': 'feast_registry'
+Part B: Early-Claim WRAPPER — CVE / Version-Bump Fix Changes(Perfrom changesin test-code-ec directory)
+Changes required in the PIVC client-side codebase for compatibility with:
+
+psycopg3 (psycopg2 → psycopg migration)
+
+pandas 1.5.3 (df.append() removed → pd.concat())
+
+feast 0.49 (new SQL registry DB name)
+
+Security fix (eval → res.json())
+
+1. metadata.py
+
+
+# FROM
+import psycopg2
+from psycopg2.extras import RealDictCursor
+# TO
+import psycopg
+from psycopg.rows import dict_row
+
+
+# FROM
+self.connection = psycopg2.connect(
+    host=self.hostname,
+    port=self.port_id,
+    password=self.pwd,
+    user=self.username,
+    database=self.database,
+    cursor_factory=RealDictCursor
+)
+# TO
+self.connection = psycopg.connect(
+    host=self.hostname,
+    port=self.port_id,
+    password=self.pwd,
+    user=self.username,
+    dbname=self.database,
+    row_factory=dict_row
+)
+2. app_v1_6.py
+
+
+# FROM
+out1 = eval(res.text)
+# TO
+out1 = res.json()
+# FROM (second occurrence — batch result)
+out = eval(res.text)[1]
+# TO
+out = res.json()[1]
+3. app_v1_testing2.py
+
+
+# FROM
+outl = eval(res.text)
+# TO
+outl = res.json()
+4. test_infer2.py
+Change 1
+
+
+
+# FROM
+from feast.repo_config import RegistryConfig
+# TO
+from feast.infra.registry.sql import SqlRegistryConfig
+Change 2
+
+
+
+# FROM
+reg_path = (
+    "postgresql://"
+    + str(fs_metadata_config["user"])
+    + ":"
+    + str(fs_metadata_config["password"])
+    + "@"
+    + str(fs_metadata_config["host"])
+    + ":"
+    + str(fs_metadata_config["port"])
+    + "/"
+    + str(fs_metadata_config["database"])
+)
+# TO
+reg_path = (
+    "postgresql+psycopg://"
+    + str(fs_metadata_config["user"])
+    + ":"
+    + str(fs_metadata_config["password"])
+    + "@"
+    + str(fs_metadata_config["host"])
+    + ":"
+    + str(fs_metadata_config["port"])
+    + "/"
+    + str(fs_metadata_config["database"])
+)
+Change 3
+
+
+
+# FROM
+reg_conf = RegistryConfig(
+    path=reg_path,
+    registry_type="sql"
+)
+# TO
+reg_conf = SqlRegistryConfig(path=reg_path)
+Change 4
+
+
+
+# FROM
+df = df.append(
+    {
+        entity_name: entity_id,
+        "event_timestamp": event_timestamp
+    },
+    ignore_index=True
+)
+# TO
+df = pd.concat(
+    [df, pd.DataFrame([{
+        entity_name: entity_id,
+        "event_timestamp": event_timestamp
+    }])],
+    ignore_index=True
+)
+test_infer2.py (Early Claims):
+
+
+
+# FROM
+"database": "feature_repo"
+# TO
+"database": "feast_registry"
+ 
+
+Step 4: Copy Files Back to Pod
+Use the following commands to copy the updated files back into the target pod. The namespace is fixed as unifyai and the destination directory inside the pod is /code.
+
+For PIVC (test-code) files:
+
+
+
+Bash
+
+
+kubectl cp test-code/<changed-file-name> unifyai/<pod-name>:/code/<changed-file-name>
+For Early-Claim (test-code-ec) files:
+
+
+
+Bash
+
+
+kubectl cp test-code-ec/<changed-file-name> unifyai/<pod-name>:/code/<changed-file-name>
+Update Usecase APIs (ec-api & pivc-api)
+Deploy Early Claim API (ec-api)
+
+Scale down the deployment to stop current traffic:
+
+
+
+Bash
+
+
+kubectl scale deploy ec-api --replicas=0 -n unifyai
+Edit the deployment to update the image tag:
+
+
+
+Bash
+
+
+kubectl edit deploy ec-api -n unifyai
+Modify the image field under spec.template.spec.containers to: [993314097879.dkr.ecr.ap-south-1.amazonaws.com/chsbc/usecase:early-claim6](https://993314097879.dkr.ecr.ap-south-1.amazonaws.com/chsbc/usecase:early-claim6)
+
+Scale the deployment back up and verify the rollout:
+
+
+
+Bash
+
+
+kubectl scale deploy ec-api --replicas=1 -n unifyai
+Deploy PIVC API (pivc-api)
+
+Scale down the deployment to stop current traffic:
+
+
+
+Bash
+
+
+kubectl scale deploy pivc-api --replicas=0 -n unifyai
+Edit the deployment to update the image tag:
+
+
+
+Bash
+
+
+kubectl edit deploy pivc-api -n unifyai
+Modify the image field under spec.template.spec.containers to: [993314097879.dkr.ecr.ap-south-1.amazonaws.com/chsbc/usecase:pivc6](https://993314097879.dkr.ecr.ap-south-1.amazonaws.com/chsbc/usecase:pivc6)
+
+Scale the deployment back up and verify the rollout:
+
+
+
+Bash
+
+
+kubectl scale deploy pivc-api --replicas=1 -n unifyai
