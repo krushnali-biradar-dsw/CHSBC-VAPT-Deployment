@@ -80,7 +80,7 @@ hub:
   #nodeSelector:{}
 
   service:
-    type: LoadBalancer #ClusterIP
+    type: ClusterIP
     annotations: {}
     ports:
       nodePort:
@@ -245,7 +245,7 @@ proxy:
     rollingUpdate:
   # service relates to the proxy-public service
   service:
-    type: LoadBalancer
+    type: ClusterIP
     labels: {}
     annotations: {}
     #ports:
