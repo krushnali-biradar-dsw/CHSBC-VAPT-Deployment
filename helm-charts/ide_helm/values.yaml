@@ -129,7 +129,7 @@ hub:
   extraVolumeMounts: []
   image:
     name: 993314097879.dkr.ecr.ap-south-1.amazonaws.com/chsbc/jupyterhub/k8s-hub #jupyterhub/k8s-hub
-    tag: "4.3.0"
+    tag: "4.3.0-git-patched"
     pullPolicy:
     pullSecrets: []
   resources:
@@ -299,7 +299,7 @@ proxy:
       # tag is automatically bumped to new patch versions by the
       # watch-dependencies.yaml workflow.
       #
-      tag: "5.1.0" # https://github.com/jupyterhub/configurable-http-proxy/tags
+      tag: "5.1.0-fix1" # https://github.com/jupyterhub/configurable-http-proxy/tags
       pullPolicy:
       pullSecrets: []
     extraCommandLineFlags: []
@@ -505,7 +505,7 @@ singleuser:
   image:
     name: "993314097879.dkr.ecr.ap-south-1.amazonaws.com/chsbc/ide-eks" #"asia-south1-docker.pkg.dev/general-395310/unifyai-private-registry/custom-ide"
     #"asia-south1-docker.pkg.dev/general-395310/unifyai-private-registry/model_development"  #"quay.io/jupyterhub/k8s-singleuser-sample"
-    tag: "0.4"
+    tag: "0.5"
     pullPolicy: IfNotPresent
     pullSecrets: [acr-secret]
   startTimeout: 300
