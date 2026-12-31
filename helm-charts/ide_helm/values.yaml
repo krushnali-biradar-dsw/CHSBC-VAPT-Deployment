@@ -505,11 +505,7 @@ singleuser:
   image:
     name: "993314097879.dkr.ecr.ap-south-1.amazonaws.com/chsbc/ide-eks" #"asia-south1-docker.pkg.dev/general-395310/unifyai-private-registry/custom-ide"
     #"asia-south1-docker.pkg.dev/general-395310/unifyai-private-registry/model_development"  #"quay.io/jupyterhub/k8s-singleuser-sample"
-<<<<<<< HEAD
-    tag: "0.5"
-=======
     tag: "0.6"
->>>>>>> dcd156c (Add kong and IDE cve fix helm-charts and read-only scripts)
     pullPolicy: IfNotPresent
     pullSecrets: [acr-secret]
   startTimeout: 300
